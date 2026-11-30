@@ -18,7 +18,7 @@ export function SmoothScroll() {
         lerp: 0.085,
         wheelMultiplier: 0.9,
         syncTouch: false,
-        anchors: { offset: -28, duration: 1.15 },
+        anchors: { offset: -92, duration: 1.15 },
         stopInertiaOnNavigate: true,
       });
     };

@@ -1,6 +1,5 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { Suspense } from 'react';
 import { ArrowDown, ArrowDownRight, ArrowUpRight, Check, Code2, CornerDownRight, Star } from 'lucide-react';
 import { PERSONAL_INFO, PROJECTS } from '@/data/portfolio-data';
 import { PROJECT_LOGOS } from '@/lib/design-data';
@@ -9,8 +8,8 @@ import { GitHubActivity } from '@/components/GitHubActivity';
 import { ContactForm } from '@/components/ContactForm';
 import { CursorBuild } from '@/components/CursorBuild';
 
-// Light tint of a project's brand colour for the little browser preview on its card.
-const tint = (color?: string) => color ? `color-mix(in srgb, ${color} 20%, white)` : '#f5fbff';
+// Muted tint of a project's brand colour for the little browser preview on its card.
+const tint = (color?: string) => color ? `color-mix(in srgb, ${color} 16%, #202124)` : '#202124';
 const firstSentence = (text: string) => text.split(/(?<=[.!?])\s/)[0];
 
 export default function Home() {
@@ -40,7 +39,8 @@ export default function Home() {
         </div>
         <div className="sketch-portrait" data-c="C1" data-act="image" data-label="Sketch" data-delay=".9"><Image src="/vikrant-sketch.png" alt="Mirrored pencil sketch of Vikrant Kumar" width={1024} height={1024} sizes="(max-width: 480px) 85vw, 230px" className="sketch-image" /></div>
       </section>
-      <Suspense fallback={<section className="panel activity-loading" aria-label="Loading GitHub activity"><p className="eyebrow">GITHUB ACTIVITY</p><p>Fetching the latest contributions<span className="loading-dots">…</span></p><div className="loading-bars" aria-hidden="true">{Array.from({ length: 26 }, (_, i) => <span key={i} />)}</div></section>}><GitHubActivity /></Suspense>
+      {/* Rendered at build time (static export); no Suspense so it hydrates with the page and the intro can animate it. */}
+      <GitHubActivity />
       <section id="projects" className="panel projects-panel" aria-labelledby="projects-heading" data-c="V" data-act="frame" data-label="Projects">
         <div className="section-top"><div><p className="eyebrow">THINGS I’VE PUT INTO THE WORLD</p><h2 id="projects-heading" data-c="W" data-speed="18">Selected projects<span className="heading-period">.</span></h2></div><span className="project-count">{String(PROJECTS.length).padStart(2, '0')} projects <ArrowDownRight size={14} /></span></div>
         <div className="featured" data-c="W" data-act="frame" data-label="Featured">

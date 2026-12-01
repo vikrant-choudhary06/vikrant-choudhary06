@@ -35,8 +35,24 @@ let pendingTeardown: number | undefined;
 type Job = { kit: Kit; list: HTMLElement[]; t0: number; intro: boolean; segs?: Seg[]; len: number };
 
 const layer = (x: number, y: number, w: number, h: number) => `linear-gradient(#000 0 0) ${x.toFixed(1)}px ${y.toFixed(1)}px / ${Math.max(0, w).toFixed(1)}px ${Math.max(0, h).toFixed(1)}px no-repeat`;
-const setMask = (el: HTMLElement, value: string) => { el.style.setProperty('mask', value); el.style.setProperty('-webkit-mask', value); };
-const clearMask = (el: HTMLElement) => { el.style.removeProperty('mask'); el.style.removeProperty('-webkit-mask'); };
+// Masks live in one <style> tag keyed by data-cbid rather than in inline styles, so React never
+// sees a style it didn't render (sections behind Suspense can hydrate after the build has started).
+let sheet: HTMLStyleElement | null = null;
+let nextId = 0;
+const masks = new Map<string, string>();
+const flushMasks = () => {
+  if (!sheet) { sheet = document.createElement('style'); sheet.dataset.cursorBuild = ''; document.head.appendChild(sheet); }
+  sheet.textContent = Array.from(masks, ([id, value]) => `[data-cbid="${id}"]{-webkit-mask:${value}!important;mask:${value}!important}`).join('\n');
+};
+const setMask = (el: HTMLElement, value: string) => {
+  const id = el.dataset.cbid ?? (el.dataset.cbid = String(++nextId));
+  masks.set(id, value);
+  flushMasks();
+};
+const clearMask = (el: HTMLElement) => {
+  const id = el.dataset.cbid;
+  if (id && masks.delete(id)) flushMasks();
+};
 
 function countUp(el: HTMLElement) {
   el.querySelectorAll<HTMLElement>('[data-count]').forEach(node => {
@@ -272,6 +288,7 @@ export function CursorBuild() {
     const revealAll = () => {
       document.querySelectorAll<HTMLElement>('[data-c]').forEach(build);
       html.classList.remove('cb-intro');
+      masks.clear(); sheet?.remove(); sheet = null;
     };
     const skipAll = () => { stop(); revealAll(); finishIntro(); };
     skipRef.current = skipAll;

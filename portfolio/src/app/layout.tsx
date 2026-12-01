@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import 'lenis/dist/lenis.css';
 import './globals.css';
@@ -12,6 +12,7 @@ export const metadata: Metadata = {
   title: { default: 'Vikrant Kumar — Building from the backend up.', template: '%s — Vikrant Kumar' },
   description: 'Backend-focused full-stack developer and founder of MiidayStudio. Building web applications, databases and systems that work.',
 };
+export const viewport: Viewport = { themeColor: '#121314', colorScheme: 'dark' };
 // Runs before first paint: on the first home-page visit of a session (desktop, motion allowed)
 // hide the parts the cursors will build, so nothing flashes before <CursorBuild /> starts.
 const INTRO_SCRIPT = `try{if((location.pathname==='/'||location.pathname==='/index.html')&&!sessionStorage.getItem('cb-seen')&&innerWidth>760&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('cb-intro')}catch(e){}`;

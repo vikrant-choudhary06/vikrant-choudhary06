@@ -1,7 +1,6 @@
 'use client';
 
 import { useRef, useState, type FormEvent } from 'react';
-import { ArrowUpRight, Mail } from 'lucide-react';
 import { PERSONAL_INFO } from '@/data/portfolio-data';
 
 export function ContactForm() {
@@ -36,16 +35,21 @@ export function ContactForm() {
     }
   }
 
-  return <section id="contact" className="panel contact-form-panel" aria-labelledby="contact-heading" data-c="V" data-act="frame" data-label="Contact">
-    <p className="eyebrow">HAVE SOMETHING IN MIND?</p>
-    <h2 id="contact-heading" data-c="W" data-speed="18">Let’s build it together<span className="heading-period">.</span></h2>
-    <p className="contact-intro" data-c="W" data-speed="80">A project, an opportunity, or just a hello. I’d love to hear from you.</p>
-    <form onSubmit={submit}>
-      <div className="contact-fields"><label htmlFor="contact-name">Your name<input id="contact-name" name="name" autoComplete="name" placeholder="What should I call you?" required minLength={2} maxLength={100} /></label><label htmlFor="contact-email">Email address<input id="contact-email" name="email" type="email" autoComplete="email" placeholder="you@example.com" required maxLength={254} /></label></div>
-      <label htmlFor="contact-message">Your message<textarea id="contact-message" name="message" rows={5} placeholder="Tell me a little about what you have in mind…" required minLength={10} maxLength={5000} /></label>
-      <div className="contact-trap" aria-hidden="true"><label>Leave this empty<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
-      <div className="contact-form-bottom"><a href={`mailto:${PERSONAL_INFO.email}`}><Mail size={14} /> Prefer email?</a><button type="submit" className="contact-button" disabled={status === 'sending'}>{status === 'sending' ? 'Sending…' : 'Send message'}<ArrowUpRight size={16} /></button></div>
-      <p className={`contact-feedback ${status === 'error' ? 'contact-error' : ''}`} role={status === 'error' ? 'alert' : 'status'} aria-live="polite">{feedback}</p>
-    </form>
+  return <section id="contact" className="contact" aria-labelledby="contact-heading">
+    <div className="contact-inner">
+      <div>
+        <p className="sec-num">06 /</p>
+        <h2 id="contact-heading" className="cond contact-title">Got<br />something<br />to build?</h2>
+        <a className="contact-mail" href={`mailto:${PERSONAL_INFO.email}`}>or email {PERSONAL_INFO.email}</a>
+      </div>
+      <form onSubmit={submit} className="contact-form">
+        <label htmlFor="contact-name">Name<input id="contact-name" name="name" className="field" autoComplete="name" placeholder="What should I call you?" required minLength={2} maxLength={100} /></label>
+        <label htmlFor="contact-email">Email<input id="contact-email" name="email" type="email" className="field" autoComplete="email" placeholder="you@example.com" required maxLength={254} /></label>
+        <label htmlFor="contact-message">Project<textarea id="contact-message" name="message" className="field" rows={5} placeholder="Web app, mobile app, automation, infra…" required minLength={10} maxLength={5000} /></label>
+        <div className="contact-trap" aria-hidden="true"><label>Leave this empty<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
+        <button type="submit" className="send" disabled={status === 'sending'}>{status === 'sending' ? 'SENDING…' : 'SEND IT'}<span aria-hidden="true">→</span></button>
+        <p className={`contact-feedback ${status === 'error' ? 'contact-error' : ''}`} role={status === 'error' ? 'alert' : 'status'} aria-live="polite">{feedback}</p>
+      </form>
+    </div>
   </section>;
 }

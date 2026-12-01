@@ -1,76 +1,141 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowDown, ArrowDownRight, ArrowUpRight, Check, Code2, CornerDownRight, Star } from 'lucide-react';
-import { PERSONAL_INFO, PROJECTS } from '@/data/portfolio-data';
-import { PROJECT_LOGOS } from '@/lib/design-data';
-import { ProfileSidebar } from '@/components/ProfileSidebar';
-import { GitHubActivity } from '@/components/GitHubActivity';
+import { PERSONAL_INFO, PROJECTS, REVIEWS, SERVICES, STACK_GROUPS } from '@/data/portfolio-data';
+import { TECH_ICONS } from '@/lib/design-data';
+import { CodeBackground } from '@/components/CodeBackground';
+import { ScrollMovies } from '@/components/ScrollMovies';
 import { ContactForm } from '@/components/ContactForm';
-import { CursorBuild } from '@/components/CursorBuild';
 
-// Muted tint of a project's brand colour for the little browser preview on its card.
-const tint = (color?: string) => color ? `color-mix(in srgb, ${color} 16%, #202124)` : '#202124';
-const firstSentence = (text: string) => text.split(/(?<=[.!?])\s/)[0];
+const SHORT: Record<string, string> = { 'Cloudflare Workers': 'Workers', 'Tailwind CSS': 'Tailwind', TypeScript: 'TS', JavaScript: 'JS', PostgreSQL: 'Postgres', 'React Native': 'RN', 'Gemini API': 'Gemini' };
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/** A strip of three huge lines that slide against each other as you scroll (driven by <ScrollMovies />). */
+function Movie({ lines }: { lines: [string, string, string] }) {
+  return <div className="movie" aria-hidden="true">
+    <div className="mv cond mv-out">{lines[0]}</div>
+    <div className="mv cond mv-fill">{lines[1]}</div>
+    <div className="mv cond mv-out mv-paint">{lines[2]}</div>
+  </div>;
+}
 
 export default function Home() {
-  const [featured, ...rest] = PROJECTS;
-  const shot = featured.images[0];
-  return <div className="site-shell">
-    <CursorBuild />
-    <header className="site-header" data-c="A1" data-act="frame" data-label="Header">
-      <Link href="/" className="wordmark" data-c="A2" data-speed="14">vikrant</Link>
-      <nav aria-label="Page navigation" data-c="A3" data-speed="45"><a href="#about">About</a><a className="nav-hide" href="#activity">Activity</a><a href="#projects">Projects</a><a className="nav-cta" href="#contact">Let’s talk</a></nav>
-    </header>
-    <div className="portfolio-grid"><ProfileSidebar /><main id="main-content" className="main-column">
-      <section id="about" className="panel about-panel" aria-labelledby="about-heading" data-c="E1" data-delay=".3" data-act="frame" data-label="About">
-        <div className="about-copy">
-          <span className="avail" data-c="E2" data-act="frame" data-label="Badge"><span className="pulse-dot" />Open to internships &amp; freelance</span>
-          <h2 id="about-heading" className="about-name" data-c="E3" data-speed="18">Vikrant<br /><span className="headline-accent">Kumar.</span></h2>
-          <div className="about-bio">
-            <p className="eyebrow"><span className="tiny-dot" /> ABOUT ME</p>
-            <p data-c="E4" data-speed="170">I’m <strong>Vikrant</strong>, a backend-focused full-stack developer and <a href="https://miidaystudio.online/" target="_blank" rel="noreferrer">founder of MiidayStudio <ArrowUpRight size={12} /></a>.</p>
-            <p data-c="E5" data-speed="170">I build fast web applications, fine-tune databases, and connect the details that make a product work.</p>
-            <div className="about-signoff"><CornerDownRight size={14} /><span>Built from an idea. Made to work.</span></div>
-            <div className="hero-cta" data-c="E6" data-act="frame" data-label="Buttons">
-              <a className="btn-primary" href="#projects">See projects <ArrowDown size={15} /></a>
-              <a className="btn-ghost" href={`mailto:${PERSONAL_INFO.email}`}>Hire me <ArrowUpRight size={15} /></a>
-            </div>
-          </div>
-        </div>
-        <div className="sketch-portrait" data-c="C1" data-act="image" data-label="Sketch" data-delay=".9"><Image src="/vikrant-sketch-cutout.png" alt="Mirrored pencil sketch of Vikrant Kumar" width={900} height={900} sizes="(max-width: 480px) 85vw, 230px" className="sketch-image" /></div>
-      </section>
-      {/* Rendered at build time (static export); no Suspense so it hydrates with the page and the intro can animate it. */}
-      <GitHubActivity />
-      <section id="projects" className="panel projects-panel" aria-labelledby="projects-heading" data-c="V" data-act="frame" data-label="Projects">
-        <div className="section-top"><div><p className="eyebrow">THINGS I’VE PUT INTO THE WORLD</p><h2 id="projects-heading" data-c="W" data-speed="18">Selected projects<span className="heading-period">.</span></h2></div><span className="project-count">{String(PROJECTS.length).padStart(2, '0')} projects <ArrowDownRight size={14} /></span></div>
-        <div className="featured" data-c="W" data-act="frame" data-label="Featured">
+  const toolCount = STACK_GROUPS.reduce((sum, group) => sum + group.tools.length, 0);
+  return <div className="page">
+    <ScrollMovies />
+
+    {/* 01 · HERO */}
+    <section id="top" className="hero">
+      <CodeBackground />
+      <div className="hero-inner">
+        <header className="topbar wrap">
+          <Link href="/" className="cond logo">VK<span className="lime-text">.</span></Link>
+          <nav aria-label="Page navigation" className="topnav mono"><a href="#stack">Stack</a><a href="#work">Work</a><a href="#services">Services</a><a className="hire" href="#contact">Hire me →</a></nav>
+        </header>
+        <div id="main-content" className="wrap hero-grid">
           <div>
-            <span className="featured-tag"><Star size={10} /> FEATURED · 01</span>
-            <h3 data-c="W" data-speed="16">{featured.name}</h3>
-            <p className="kind">{featured.kind}</p>
-            <p className="problem">{featured.summary} {firstSentence(featured.problem)}</p>
-            <ul>{featured.decisions.slice(0, 3).map(decision => <li key={decision.title}><Check size={14} />{decision.title}</li>)}</ul>
-            <div className="project-tech">{featured.stack.slice(0, 5).map(tech => <span key={tech}>{tech}</span>)}</div>
-            <div className="featured-links">
-              <Link className="btn-primary" href={`/projects/${featured.slug}`}>Read the case study <ArrowUpRight size={15} /></Link>
-              {featured.links.live && <a className="btn-ghost" href={featured.links.live} target="_blank" rel="noreferrer">Open live app <ArrowUpRight size={15} /></a>}
+            <h1 className="cond hero-name"><span className="line"><span>Vikrant</span></span><span className="line"><span className="lime-text">Kumar</span></span></h1>
+            <div className="stickers fade">
+              <span className="sticker tilt-l">Backend-focused</span>
+              <span className="sticker sticker-solid tilt-r">Full-stack dev</span>
+              <span className="sticker tilt-l2">Web · Android · iOS</span>
+              <span className="sticker tilt-r2">AI · DevOps · Cloud</span>
             </div>
+            <p className="hero-copy fade">I build web, Android and iOS apps, AI automations and the cloud they run on, from the database up.</p>
           </div>
-          {shot && <div className="featured-shot">
-            <div className="shot-bar" aria-hidden="true"><i /><i /><i /><span>{featured.links.live?.replace(/^https?:\/\//, '') ?? featured.slug}</span></div>
-            <Image src={shot.src} alt={shot.alt} width={1919} height={1079} sizes="(max-width: 1000px) 90vw, 420px" />
-          </div>}
+          <div className="hero-photo fade">
+            <Image src="/hero-portrait-new.webp" alt="Vikrant Kumar" width={900} height={900} priority sizes="(max-width: 900px) 100vw, 460px" />
+            <span className="mono photo-tag">{PERSONAL_INFO.location.toUpperCase()}</span>
+          </div>
         </div>
-        <div className="project-list">{rest.map((project, index) => <Link className="project-row group" key={project.slug} href={`/projects/${project.slug}`} data-c="V" data-act="frame" data-label={`Card · ${project.name}`}>
-          <span className="project-index">{String(index + 2).padStart(2, '0')}</span>
-          <div className="project-copy"><div className="project-title-line"><h3 data-c="W" data-speed="16">{project.name}</h3>{project.labels?.includes('Under development') && <span className="project-status">in progress</span>}</div><p>{project.summary}</p><div className="project-tech">{project.stack.slice(0, 3).map(tech => <span key={tech}>{tech}</span>)}</div></div>
-          <div className="project-thumb" aria-hidden="true"><div className="tb"><i /><i /><i /></div><div className="tbody" style={{ background: tint(project.color) }}><Image src={PROJECT_LOGOS[project.slug]} alt="" width={38} height={38} /></div></div>
-          <ArrowUpRight className="project-arrow" size={18} />
-        </Link>)}</div>
-        <div className="projects-footnote"><Code2 size={14} /><p>Real problems. Thoughtful decisions. Working software.</p></div>
-      </section>
-      <ContactForm />
-      <footer className="site-footer"><span>© {new Date().getFullYear()} Vikrant Kumar</span><span>Made with intention. <span aria-hidden="true">↗</span></span><a href="#about">Back to top ↑</a></footer>
-    </main></div>
+        <Movie lines={['BACKEND · FRONTEND · MOBILE · BACKEND · FRONTEND ·', 'VIKRANT KUMAR ✶ VIKRANT KUMAR ✶ VIKRANT KUMAR ✶', 'FROM THE DATABASE UP · FROM THE DATABASE UP ·']} />
+      </div>
+    </section>
+
+    <div className="band-wrap" aria-hidden="true"><div className="band cond">
+      <span>WEB ✶ ANDROID ✶ iOS ✶ AI AUTOMATION ✶ DEVOPS ✶ CLOUD ✶ OPEN TO WORK ✶&nbsp;</span>
+      <span>WEB ✶ ANDROID ✶ iOS ✶ AI AUTOMATION ✶ DEVOPS ✶ CLOUD ✶ OPEN TO WORK ✶&nbsp;</span>
+    </div></div>
+
+    {/* 02 · TECH STACK */}
+    <section id="stack" className="wrap section">
+      <p className="sec-num">02 /</p>
+      <div className="sec-head"><h2 className="cond sec-title">Tech stack</h2><span className="mono muted">({toolCount})</span></div>
+      <p className="muted lead">Everything here has shipped in a real project. Tap a tile.</p>
+      {STACK_GROUPS.map(group => <div key={group.title}>
+        <div className="glabel"><span>{group.title.toUpperCase()}</span><span className="dim">{pad(group.tools.length)}</span></div>
+        <div className="stg">{group.tools.map(name => <div key={name} className="st" tabIndex={0} aria-label={name}>
+          {TECH_ICONS[name] ? <Image src={`/stack/${TECH_ICONS[name]}.svg`} alt="" width={28} height={28} /> : <span className="ini">{name === 'BullMQ' ? 'MQ' : name}</span>}
+          <span className="nm">{SHORT[name] ?? name}</span>
+        </div>)}</div>
+      </div>)}
+      <div className="glabel" style={{ marginTop: 28 }}><span>UNDER THE HOOD</span></div>
+      <div className="stickers">
+        <span className="sticker tilt-l">Write-ahead log</span><span className="sticker sticker-solid tilt-r">MVCC</span><span className="sticker">B+Trees</span>
+        <span className="sticker tilt-r2">PG wire protocol</span><span className="sticker sticker-solid tilt-l2">Offline sync</span><span className="sticker tilt-r">Server-sent events</span>
+      </div>
+    </section>
+
+    <Movie lines={['GO · TYPESCRIPT · PYTHON · GO · TYPESCRIPT · PYTHON ·', 'POSTGRES ✶ REDIS ✶ DOCKER ✶ POSTGRES ✶ REDIS ✶', 'TOOLS THAT SHIP · TOOLS THAT SHIP ·']} />
+
+    {/* 03 · WORK */}
+    <section id="work" className="wrap section">
+      <p className="sec-num">03 /</p>
+      <div className="sec-head"><h2 className="cond sec-title">Work</h2><span className="mono muted">({pad(PROJECTS.length)})</span></div>
+      <div className="work-list">{PROJECTS.map((project, index) => <Link key={project.slug} href={`/projects/${project.slug}`} className="proj">
+        <span className="mono muted proj-n">{pad(index + 1)}</span>
+        <span><span className="cond proj-name">{project.name}</span><span className="muted proj-kind">{project.kind}{project.labels?.includes('Under development') ? ' · in progress' : ''}</span></span>
+        <span className="proj-go" aria-hidden="true">↗</span>
+      </Link>)}</div>
+    </section>
+
+    <Movie lines={['SCHEMAS · QUEUES · APIS · SCHEMAS · QUEUES · APIS ·', 'WEB ✶ ANDROID ✶ iOS ✶ AI ✶ CLOUD ✶ WEB ✶ ANDROID ✶', 'BUILT TO RUN · BUILT TO RUN · BUILT TO RUN ·']} />
+
+    {/* 04 · SERVICES */}
+    <section id="services" className="wrap section">
+      <p className="sec-num">04 /</p>
+      <h2 className="cond sec-title">What I do</h2>
+      <p className="muted lead">From the first schema to the app in your hand, and the servers it runs on.</p>
+      <div className="svc-grid">{SERVICES.map((service, index) => <div key={service.title} className="svc">
+        <div className="svc-top"><span className="svc-n">{pad(index + 1)}</span><h3 className="cond svc-title">{service.title}</h3></div>
+        <p className="svc-text">{service.text}</p>
+        <p className="mono muted svc-tools">{service.tools}</p>
+      </div>)}</div>
+    </section>
+
+    <Movie lines={['DESIGN · BUILD · DEPLOY · DESIGN · BUILD · DEPLOY ·', 'SHIP ✶ SCALE ✶ REPEAT ✶ SHIP ✶ SCALE ✶ REPEAT ✶', 'FROM IDEA TO PRODUCTION · FROM IDEA TO PRODUCTION ·']} />
+
+    {/* 05 · REVIEWS */}
+    <section id="reviews" className="wrap section">
+      <p className="sec-num">05 /</p>
+      <div className="sec-head"><h2 className="cond sec-title">Kind words</h2>{REVIEWS.length > 1 && <span className="mono muted">swipe →</span>}</div>
+      <div className="rv-row">
+        {REVIEWS.map((review, index) => <figure key={review.name} className={`rv ${index === 0 ? 'rv-lime' : ''}`}>
+          <span className="cond rv-mark" aria-hidden="true">“</span>
+          <blockquote>{review.quote}</blockquote>
+          <figcaption className="mono">{review.name}<br /><span>{review.role}</span></figcaption>
+        </figure>)}
+        {REVIEWS.length === 0 && <a className="rv rv-lime rv-invite" href={`mailto:${PERSONAL_INFO.email}?subject=A%20few%20words%20about%20working%20together`}>
+          <span className="cond rv-mark" aria-hidden="true">“</span>
+          <span className="rv-invite-text">Worked with me on something? I’d love a line or two about it for this space.</span>
+          <span className="mono rv-invite-cta">Send a review →</span>
+        </a>}
+      </div>
+    </section>
+
+    <Movie lines={['WEB · ANDROID · iOS · AI · CLOUD · WEB · ANDROID ·', 'LET’S BUILD ✶ LET’S BUILD ✶ LET’S BUILD ✶', 'YOUR NEXT PROJECT · YOUR NEXT PROJECT ·']} />
+
+    {/* 06 · CONTACT + FOOTER */}
+    <ContactForm />
+    <footer className="footer">
+      <div className="wrap">
+        <div className="footer-top"><span className="cond footer-logo">VK<span className="lime-text">.</span></span><a href="#top" className="mono lime-text footer-up">TOP ↑</a></div>
+        <nav aria-label="Footer" className="mono footer-nav">
+          <a href="#stack">STACK</a><a href={PERSONAL_INFO.github} target="_blank" rel="noreferrer">GITHUB ↗</a>
+          <a href="#work">WORK</a><a href={PERSONAL_INFO.linkedin} target="_blank" rel="noreferrer">LINKEDIN ↗</a>
+          <a href="#services">SERVICES</a><a href={`mailto:${PERSONAL_INFO.email}`}>EMAIL ↗</a>
+        </nav>
+        <div className="mono muted footer-bottom"><span>© {new Date().getFullYear()} VIKRANT KUMAR</span><span>{PERSONAL_INFO.location.toUpperCase()}</span></div>
+      </div>
+    </footer>
   </div>;
 }

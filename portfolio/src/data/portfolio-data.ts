@@ -514,3 +514,26 @@ export const STACK: StackGroup[] = [
 
 // Things I know well enough to talk through, but haven't shipped a project with yet.
 export const ALSO_FAMILIAR: string[] = ["Django", "Flask", "ScyllaDB", "Elasticsearch"];
+
+// What I offer, shown in the "What I do" section of the home page.
+export const SERVICES: { title: string; text: string; tools: string }[] = [
+  { title: "Web apps", text: "Fast React and Next.js apps wired to a solid backend, from landing page to dashboard.", tools: "Next.js · React · Tailwind" },
+  { title: "Android & iOS apps", text: "One React Native codebase for both phones, sharing the same API as the web app.", tools: "React Native · Expo" },
+  { title: "APIs & backends", text: "REST and real-time services with auth, queues and background jobs, built to stay up.", tools: "NestJS · Fastify · Go · Socket.io" },
+  { title: "AI automation", text: "Workflows that read, sort and act on your data with LLM APIs, running quietly as background jobs.", tools: "Gemini API · Python · BullMQ" },
+  { title: "DevOps & cloud", text: "Containers, reverse proxies, edge deploys and CI pipelines, so shipping is one command.", tools: "Docker · Nginx · Cloudflare Workers" },
+  { title: "Databases", text: "Schemas, migrations and query tuning in PostgreSQL, Redis for caching and queues.", tools: "PostgreSQL · Prisma · Redis" },
+];
+
+// Real quotes only. While this is empty, the home page shows an invitation to leave one instead.
+export const REVIEWS: { quote: string; name: string; role: string }[] = [];
+
+// Tool groups for the home page "Tech stack" section (icons come from TECH_ICONS).
+export const STACK_GROUPS: { title: string; tools: string[] }[] = [
+  { title: "Languages", tools: ["Go", "TypeScript", "JavaScript", "Python", "SQL", "Rust"] },
+  { title: "Backend", tools: ["Node.js", "NestJS", "Express", "Fastify", "Hono", "FastAPI"] },
+  { title: "Data & queues", tools: ["PostgreSQL", "Prisma", "Redis", "BullMQ", "MongoDB"] },
+  { title: "Frontend & desktop", tools: ["React", "Next.js", "Vite", "Tailwind CSS", "Electron", "Wails"] },
+  { title: "Mobile & AI", tools: ["React Native", "Expo", "Gemini API"] },
+  { title: "DevOps & cloud", tools: ["Cloudflare Workers", "Docker", "Nginx", "Supabase", "Git", "Playwright"] },
+];

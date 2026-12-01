@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 
 /*
- * First-visit intro: named cursors "build" the page like a design tool.
+ * Intro on every home-page load: named cursors "build" the page like a design tool.
  *
  * Mark elements in the markup:
  *   data-c="A1"  cursor A, step 1 (runs on load; one cursor per letter, steps in order)
@@ -13,13 +13,12 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
  *                | "stamp" (the cursor clicks each child into place, one after another: used for the tool icons)
  *   data-speed   letters per second for "type"; data-delay: seconds before that cursor starts
  *
- * The inline script in layout.tsx adds `cb-intro` to <html> before first paint on the first
- * visit of a session (any screen size, motion allowed). Intro groups that start below the fold
+ * The inline script in layout.tsx adds `cb-intro` to <html> before first paint on every
+ * load of the home page (any screen size, motion allowed); coming back through a link adds it here. Intro groups that start below the fold
  * (on phones: most of the page) wait until they scroll into view. CSS hides every [data-c] without [data-cdone]
  * while that class is set, so nothing flashes before this component takes over.
  */
 
-export const CURSOR_BUILD_KEY = 'cb-seen';
 const CURSORS = [
   { name: 'design', color: '#4338ca' }, { name: 'frontend', color: '#0b6fd0' }, { name: 'devops', color: '#be185d' },
   { name: 'backend', color: '#7a2ff0' }, { name: 'database', color: '#0f7a43' }, { name: 'api', color: '#c2410c' },
@@ -156,8 +155,8 @@ export function CursorBuild() {
     window.clearTimeout(pendingTeardown);
     const html = document.documentElement;
     const overlay = layerRef.current;
-    if (!html.classList.contains('cb-intro') || !overlay) return;
-    try { sessionStorage.setItem(CURSOR_BUILD_KEY, '1'); } catch { /* private mode: the intro just plays again */ }
+    if (!overlay || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    html.classList.add('cb-intro');
 
     const kits: Kit[] = Array.from(overlay.querySelectorAll<HTMLElement>('[data-ckit]')).map(k => ({
       busy: false, ptr: k.querySelector('[data-cptr]')!, sel: k.querySelector('[data-csel]')!, label: k.querySelector('[data-clabel]')!,

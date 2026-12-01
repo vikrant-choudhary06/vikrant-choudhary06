@@ -13,9 +13,9 @@ export const metadata: Metadata = {
   description: 'Backend-focused full-stack developer and founder of MiidayStudio. Building web applications, databases and systems that work.',
 };
 export const viewport: Viewport = { themeColor: '#121314', colorScheme: 'dark' };
-// Runs before first paint: on the first home-page visit of a session (any screen, motion allowed)
+// Runs before first paint on the home page (any screen, motion allowed)
 // hide the parts the cursors will build, so nothing flashes before <CursorBuild /> starts.
-const INTRO_SCRIPT = `try{if((location.pathname==='/'||location.pathname==='/index.html')&&!sessionStorage.getItem('cb-seen')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('cb-intro')}catch(e){}`;
+const INTRO_SCRIPT = `try{if((location.pathname==='/'||location.pathname==='/index.html')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('cb-intro')}catch(e){}`;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return <html lang="en" suppressHydrationWarning className={`${sans.variable} ${mono.variable} ${cookie.variable}`}><head><script dangerouslySetInnerHTML={{ __html: INTRO_SCRIPT }} /></head><body><SmoothScroll /><a href="#main-content" className="skip-link">Skip to content</a>{children}</body></html>;

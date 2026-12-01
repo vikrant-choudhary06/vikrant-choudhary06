@@ -249,9 +249,9 @@ a:focus-visible, button:focus-visible, [tabindex="0"]:focus-visible { outline-co
 .btn-primary:hover, .about-copy .btn-primary:hover { background: #275d9f; color: white; box-shadow: none; }
 .btn-ghost, .about-copy .btn-ghost { background: transparent; color: var(--ink); border-color: var(--line-strong); }
 .btn-ghost:hover { background: var(--surface-2); border-color: #50545b; }
-/* The pencil sketch stays on its paper: a warm off-white tile, slightly dimmed so it doesn't glare. */
-.sketch-portrait { background: #e6e4de; border-radius: 8px; }
-.sketch-image { mix-blend-mode: multiply; filter: brightness(.97) contrast(1.05); }
+/* The pencil sketch is cut out of its paper (vikrant-sketch-cutout.png), so it sits straight on the panel. */
+.sketch-portrait { background: transparent; }
+.sketch-image { filter: brightness(.96); }
 
 .quiet-link, .chart-unavailable, .activity-loading { color: var(--muted); }
 .chart-axis { border-top-color: var(--line); color: var(--faint); }
@@ -306,3 +306,7 @@ a:focus-visible, button:focus-visible, [tabindex="0"]:focus-visible { outline-co
 .cb-name { box-shadow: 0 2px 6px rgba(0, 0, 0, .4); }
 .cb-skip { background: var(--surface); border-color: var(--line-strong); color: var(--ink); box-shadow: 0 6px 18px rgba(0, 0, 0, .4); }
 .cb-skip:hover { border-color: #50545b; color: var(--ink); }
+
+/* Tool icons the intro cursor clicks into place one by one (data-act="stamp"). */
+.tech-badge { transition: opacity .18s ease-out, transform .32s cubic-bezier(.3, 1.7, .5, 1); }
+[data-cbhide] { opacity: 0; transform: scale(.3); }

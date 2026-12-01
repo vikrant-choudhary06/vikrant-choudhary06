@@ -37,7 +37,7 @@ export default function Home() {
             </div>
           </div>
         </div>
-        <div className="sketch-portrait" data-c="C1" data-act="image" data-label="Sketch" data-delay=".9"><Image src="/vikrant-sketch.png" alt="Mirrored pencil sketch of Vikrant Kumar" width={1024} height={1024} sizes="(max-width: 480px) 85vw, 230px" className="sketch-image" /></div>
+        <div className="sketch-portrait" data-c="C1" data-act="image" data-label="Sketch" data-delay=".9"><Image src="/vikrant-sketch-cutout.png" alt="Mirrored pencil sketch of Vikrant Kumar" width={900} height={900} sizes="(max-width: 480px) 85vw, 230px" className="sketch-image" /></div>
       </section>
       {/* Rendered at build time (static export); no Suspense so it hydrates with the page and the intro can animate it. */}
       <GitHubActivity />

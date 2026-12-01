@@ -10,10 +10,12 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
  *   data-c="V"   built by a free cursor when it scrolls into view
  *   data-c="W"   built right after the nearest data-c="V" ancestor, by the same cursor
  *   data-act     "type" (default: click, then type letter by letter) | "frame" | "image" (click and drag out a box)
+ *                | "stamp" (the cursor clicks each child into place, one after another: used for the tool icons)
  *   data-speed   letters per second for "type"; data-delay: seconds before that cursor starts
  *
  * The inline script in layout.tsx adds `cb-intro` to <html> before first paint on the first
- * visit of a session (desktop, motion allowed). CSS hides every [data-c] without [data-cdone]
+ * visit of a session (any screen size, motion allowed). Intro groups that start below the fold
+ * (on phones: most of the page) wait until they scroll into view. CSS hides every [data-c] without [data-cdone]
  * while that class is set, so nothing flashes before this component takes over.
  */
 
@@ -26,13 +28,15 @@ const CURSORS = [
 type Pt = { x: number; y: number };
 type Line = { y: number; h: number; py: number; ph: number };
 type Char = { li: number; x: number; rx: number; lx: number };
-type Item = { el: HTMLElement; act: 'type' | 'frame'; label: string; ox: number; oy: number; bw: number; bh: number; W: number; H: number; dur: number; start: Pt; end: Pt; lines: Line[]; chars: Char[]; times: number[] };
-type Seg = { k: 'move' | 'press' | 'drag' | 'type' | 'hold' | 'exit'; t0: number; d: number; m: Item; a?: Pt; b?: Pt; fin?: boolean; rip?: boolean };
+type Kid = { el: HTMLElement; x: number; y: number };
+type Item = { el: HTMLElement; act: 'type' | 'frame' | 'stamp'; kids: Kid[]; label: string; ox: number; oy: number; bw: number; bh: number; W: number; H: number; dur: number; start: Pt; end: Pt; lines: Line[]; chars: Char[]; times: number[] };
+type Seg = { k: 'move' | 'press' | 'drag' | 'type' | 'stamp' | 'hold' | 'exit'; t0: number; d: number; m: Item; a?: Pt; b?: Pt; fin?: boolean; rip?: boolean; shown?: number };
 type Kit = { busy: boolean; ptr: HTMLElement; sel: HTMLElement; label: HTMLElement; caret: HTMLElement; ripple: HTMLElement; arrow: SVGElement; beam: SVGElement };
 // Effects run twice in development (Strict Mode); revealing the page waits a beat so a remount can carry on.
 let pendingTeardown: number | undefined;
 
 type Job = { kit: Kit; list: HTMLElement[]; t0: number; intro: boolean; segs?: Seg[]; len: number };
+type Pending = { list: HTMLElement[]; intro: boolean };
 
 const layer = (x: number, y: number, w: number, h: number) => `linear-gradient(#000 0 0) ${x.toFixed(1)}px ${y.toFixed(1)}px / ${Math.max(0, w).toFixed(1)}px ${Math.max(0, h).toFixed(1)}px no-repeat`;
 // Masks live in one <style> tag keyed by data-cbid rather than in inline styles, so React never
@@ -73,15 +77,24 @@ function build(el: HTMLElement) {
   if (el.hasAttribute('data-cdone')) return;
   clearMask(el);
   el.setAttribute('data-cdone', '');
+  el.querySelectorAll('[data-cbhide]').forEach(kid => kid.removeAttribute('data-cbhide'));
   countUp(el);
 }
 
 function measure(el: HTMLElement): Item {
   const b = el.getBoundingClientRect();
   const sx = window.scrollX, sy = window.scrollY;
-  const base = { el, ox: b.left + sx, oy: b.top + sy, bw: b.width, bh: b.height, W: el.offsetWidth || b.width, H: el.offsetHeight || b.height, lines: [] as Line[], chars: [] as Char[], times: [] as number[] };
+  const base = { el, ox: b.left + sx, oy: b.top + sy, bw: b.width, bh: b.height, W: el.offsetWidth || b.width, H: el.offsetHeight || b.height, lines: [] as Line[], chars: [] as Char[], times: [] as number[], kids: [] as Kid[] };
   const asFrame = (label: string): Item => ({ ...base, act: 'frame', label, dur: Math.min(0.55, 0.22 + (b.width + b.height) / 3600), start: { x: base.ox, y: base.oy }, end: { x: base.ox + b.width, y: base.oy + b.height } });
   const act = el.dataset.act ?? 'type';
+  if (act === 'stamp') {
+    const kids = Array.from(el.children).filter((kid): kid is HTMLElement => kid instanceof HTMLElement).map(kid => {
+      kid.setAttribute('data-cbhide', '');
+      const r = kid.getBoundingClientRect();
+      return { el: kid, x: r.left + sx + r.width / 2, y: r.top + sy + r.height / 2 };
+    });
+    if (kids.length) return { ...base, act: 'stamp', label: el.dataset.label ?? 'Icons', kids, dur: kids.length * 0.085 + 0.1, start: { x: kids[0].x, y: kids[0].y }, end: { x: kids[kids.length - 1].x, y: kids[kids.length - 1].y } };
+  }
   if (act !== 'type') return asFrame(el.dataset.label ?? (act === 'image' ? 'Image' : 'Frame'));
 
   const raw: { cy: number; h: number; top: number; bottom: number }[] = [];
@@ -126,7 +139,7 @@ function plan(job: Job) {
     const md = Math.min(0.42, 0.14 + Math.hypot(m.start.x - prev.x, m.start.y - prev.y) / 2600);
     segs.push({ k: 'move', a: prev, b: m.start, t0: t, d: md, m }); t += md;
     segs.push({ k: 'press', m, t0: t, d: 0.09 }); t += 0.09;
-    segs.push({ k: m.act === 'type' ? 'type' : 'drag', m, t0: t, d: m.dur }); t += m.dur;
+    segs.push({ k: m.act === 'type' ? 'type' : m.act === 'stamp' ? 'stamp' : 'drag', m, t0: t, d: m.dur }); t += m.dur;
     segs.push({ k: 'hold', m, t0: t, d: 0.12 }); t += 0.12;
     prev = m.end;
   }
@@ -151,7 +164,8 @@ export function CursorBuild() {
       caret: k.querySelector('[data-ccaret]')!, ripple: k.querySelector('[data-cripple]')!, arrow: k.querySelector('[data-carrow]')!, beam: k.querySelector('[data-cbeam]')!,
     }));
     let jobs: Job[] = [];
-    let waiting: HTMLElement[][] = [];
+    let waiting: Pending[] = [];
+    let deferred: IntersectionObserver | null = null;
     let introLeft = 0;
     let raf = 0;
     let observer: IntersectionObserver | null = null;
@@ -174,7 +188,9 @@ export function CursorBuild() {
     };
 
     // Anything outside the scroll-built sections that is still hidden when the intro ends just appears.
-    const revealLeftovers = () => document.querySelectorAll<HTMLElement>('[data-c]').forEach(el => { if (el.dataset.c !== 'V' && el.dataset.c !== 'W') build(el); });
+    // Groups waiting below the fold stay hidden until they scroll in.
+    const deferredEls = new Set<HTMLElement>();
+    const revealLeftovers = () => document.querySelectorAll<HTMLElement>('[data-c]').forEach(el => { if (el.dataset.c !== 'V' && el.dataset.c !== 'W' && !deferredEls.has(el)) build(el); });
     const finishIntro = () => {
       introLeft = 0;
       revealLeftovers();
@@ -191,9 +207,9 @@ export function CursorBuild() {
       while (waiting.length) {
         const kit = kits.find(k => !k.busy);
         if (!kit) break;
-        const list = waiting.shift()!;
+        const { list, intro } = waiting.shift()!;
         kit.busy = true;
-        jobs.push({ kit, list, t0: now + (Number(list[0].dataset.delay) || 0) * 1000, intro: list[0].dataset.c !== 'V', len: 0 });
+        jobs.push({ kit, list, t0: now + (intro ? (Number(list[0].dataset.delay) || 0) * 1000 : 0), intro, len: 0 });
       }
     };
 
@@ -225,12 +241,21 @@ export function CursorBuild() {
           x = m.start.x; y = m.start.y; beam = m.act === 'type';
           scale = 1 - 0.2 * Math.sin(Math.PI * e);
           if (!s.rip) { s.rip = true; ripple(kit, x - sx, y - sy); }
-          showSel(kit, m, m.act === 'type' ? 1 : 0, sx, sy);
+          if (m.act !== 'stamp') showSel(kit, m, m.act === 'type' ? 1 : 0, sx, sy);
         } else if (s.k === 'drag') {
           const ed = 1 - Math.pow(1 - e, 3);
           x = m.start.x + (m.end.x - m.start.x) * ed; y = m.start.y + (m.end.y - m.start.y) * ed;
           setMask(m.el, layer(0, 0, m.W * ed, m.H * ed));
           showSel(kit, m, ed, sx, sy);
+        } else if (s.k === 'stamp') {
+          if (!s.rip) { s.rip = true; clearMask(m.el); m.el.setAttribute('data-cdone', ''); kit.sel.style.opacity = '0'; }
+          const per = (s.d - 0.1) / m.kids.length, step = (t - s.t0) / per;
+          const n = Math.min(m.kids.length, Math.floor(step) + 1);
+          for (let i = s.shown ?? 0; i < n; i++) { m.kids[i].el.removeAttribute('data-cbhide'); ripple(kit, m.kids[i].x - sx, m.kids[i].y - sy); }
+          s.shown = n;
+          const kid = m.kids[n - 1];
+          x = kid.x; y = kid.y;
+          scale = 1 - 0.18 * Math.sin(Math.PI * Math.min(1, step % 1 * 1.6));
         } else if (s.k === 'type') {
           let typed = 0;
           while (typed < m.times.length && m.times[typed] <= t - s.t0) typed++;
@@ -275,13 +300,14 @@ export function CursorBuild() {
       const intro = fresh.filter(el => el.dataset.c !== 'V' && el.dataset.c !== 'W')
         .sort((a, b) => (Number((a.dataset.c ?? '').slice(1)) || 0) - (Number((b.dataset.c ?? '').slice(1)) || 0));
       if (!intro.length) return;
-      if (introLeft > 0) { introLeft++; waiting.push(intro); kick(); } else intro.forEach(build);
+      if (introLeft > 0) { introLeft++; waiting.push({ list: intro, intro: true }); kick(); } else intro.forEach(build);
     });
 
     const stop = () => {
       cancelAnimationFrame(raf); raf = 0;
       mutations.disconnect();
       observer?.disconnect(); observer = null;
+      deferred?.disconnect(); deferred = null;
       kits.forEach(hideKit);
       jobs = []; waiting = [];
     };
@@ -296,6 +322,7 @@ export function CursorBuild() {
     const start = () => {
       if (disposed) return;
       const groups = new Map<string, HTMLElement[]>();
+      const later = new Map<HTMLElement, HTMLElement[]>();
       document.querySelectorAll<HTMLElement>('[data-c]').forEach(el => {
         known.add(el);
         const key = (el.dataset.c ?? 'W').charAt(0);
@@ -309,23 +336,37 @@ export function CursorBuild() {
             const target = entry.target as HTMLElement;
             observer.unobserve(target);
             const kids = Array.from(target.querySelectorAll<HTMLElement>('[data-c="W"]')).filter(w => w.parentElement?.closest('[data-c="V"]') === target);
-            waiting.push([target, ...kids]);
+            waiting.push({ list: [target, ...kids], intro: false });
             kick();
           }), { threshold: 0.3 });
           list.forEach(el => observer!.observe(el));
           return;
         }
         list.sort((a, b) => (Number((a.dataset.c ?? '').slice(1)) || 0) - (Number((b.dataset.c ?? '').slice(1)) || 0));
+        // A group that starts below the fold (most of the page on a phone) is built when it scrolls in.
+        if (list[0].getBoundingClientRect().top > window.innerHeight * 0.85) {
+          deferred ??= new IntersectionObserver(entries => entries.forEach(entry => {
+            if (!entry.isIntersecting || !deferred) return;
+            deferred.unobserve(entry.target);
+            const group = later.get(entry.target as HTMLElement);
+            if (group) { waiting.push({ list: group, intro: false }); kick(); }
+          }), { threshold: 0.25 });
+          later.set(list[0], list);
+          list.forEach(el => deferredEls.add(el));
+          deferred.observe(list[0]);
+          return;
+        }
         introLeft++;
-        waiting.push(list);
+        waiting.push({ list, intro: true });
       });
+      if (!introLeft) setTimeout(finishIntro, 0);
       mutations.observe(document.body, { childList: true, subtree: true });
       setRunning(true);
       kick();
     };
 
     // Never leave the page half-built: whatever is still pending after 12s just appears.
-    const watchdog = window.setTimeout(() => { if (introLeft > 0) { jobs.filter(j => j.intro).forEach(j => { j.list.forEach(build); hideKit(j.kit); }); jobs = jobs.filter(j => !j.intro); waiting = waiting.filter(l => l[0].dataset.c === 'V'); finishIntro(); } }, 12000);
+    const watchdog = window.setTimeout(() => { if (introLeft > 0) { jobs.filter(j => j.intro).forEach(j => { j.list.forEach(build); hideKit(j.kit); }); jobs = jobs.filter(j => !j.intro); waiting = waiting.filter(w => !w.intro); finishIntro(); } }, 12000);
     document.fonts.ready.then(start, start);
 
     return () => {
